@@ -50,10 +50,10 @@ Both LLM components call Gemma through `components/llm.py`.
 
 ## Setup
 
-You need Python 3.12 and [Ollama](https://ollama.com/download).
+You need Python 3.9 or newer and [Ollama](https://ollama.com/download).
 
 ```bash
-python -m venv .venv
+python3 -m venv .venv
 ```
 
 Activate the environment (`source .venv/bin/activate` on macOS/Linux or
@@ -75,24 +75,23 @@ it. The key is held only in the running process. For non-interactive runs, set
 
 ```bash
 # macOS/Linux
-python3.12 meal_coach.py
+python3 meal_coach.py
 
 # Windows PowerShell
-py -3.12 meal_coach.py
+py -3 meal_coach.py
 ```
 
-If Python 3.12 is already the default `python`, `python meal_coach.py` works on
-any of these operating systems. In live mode, the command prompts for the API
-key if needed, then asks for the child's age and meal.
+In live mode, the command prompts for the API key if needed, then asks for the
+child's age and meal.
 
 To run the synthetic session without a key or other external services:
 
 ```bash
 # macOS/Linux
-MC_LLM=stub MC_FDC=stub python3.12 meal_coach.py < tests/data/test_session.txt
+MC_LLM=stub MC_FDC=stub python3 meal_coach.py < tests/data/test_session.txt
 
 # Windows PowerShell
-$env:MC_LLM = "stub"; $env:MC_FDC = "stub"; Get-Content tests/data/test_session.txt | py -3.12 meal_coach.py
+$env:MC_LLM = "stub"; $env:MC_FDC = "stub"; Get-Content tests/data/test_session.txt | py -3 meal_coach.py
 ```
 
 The stubs use fixed replies and synthetic nutrient data; this command does not
@@ -112,20 +111,20 @@ Settings, all optional:
 
 ```bash
 # macOS/Linux
-python3.12 -m pytest -v
+python3 -m pytest -v
 
 # Windows PowerShell
-py -3.12 -m pytest -v
+py -3 -m pytest -v
 ```
 
 To run only the disposable-component unit tests:
 
 ```bash
 # macOS/Linux
-python3.12 -m pytest -v tests/test_components.py
+python3 -m pytest -v tests/test_components.py
 
 # Windows PowerShell
-py -3.12 -m pytest -v tests/test_components.py
+py -3 -m pytest -v tests/test_components.py
 ```
 
 Everything runs offline with the LLM and FDC stubbed, except `tests/test_fdc_search.py`, which calls the real USDA API. Those live tests are skipped unless `MY_KEY` is set.
