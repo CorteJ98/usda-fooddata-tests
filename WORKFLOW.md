@@ -85,8 +85,8 @@ For an interactive live run, start Ollama with Gemma available (`ollama pull gem
 To replay the synthetic session offline without a key:
 
 ```
-python3 setup_and_run.py --offline-demo  # macOS/Linux
-py -3 setup_and_run.py --offline-demo    # Windows PowerShell
+MC_LLM=stub MC_FDC=stub python meal_coach.py < tests/data/test_session.txt  # macOS/Linux
+$env:MC_LLM = "stub"; $env:MC_FDC = "stub"; Get-Content tests/data/test_session.txt | python meal_coach.py  # Windows PowerShell
 ```
 
 To run tests:
