@@ -66,7 +66,7 @@ Activate the environment (`source .venv/bin/activate` on macOS/Linux or
 dependencies:
 
 ```bash
-python -m pip install -r requirements.txt
+pip install -r requirements.txt
 ```
 
 Install Ollama from https://ollama.com/download and launch the Ollama
@@ -91,7 +91,7 @@ https://fdc.nal.usda.gov/api-key-signup.
 With `.venv` activated, run:
 
 ```bash
-python meal_coach.py
+python3 meal_coach.py
 ```
 
 If `MY_KEY` is not set, the program displays the key signup page and prompts
@@ -127,13 +127,13 @@ Settings, all optional:
 Activate `.venv` first, as described under Setup.
 
 ```bash
-python -m pytest -v
+pytest -v
 ```
 
 To run only the disposable-component unit tests:
 
 ```bash
-python -m pytest -v tests/test_components.py
+pytest -v tests/test_components.py
 ```
 
 Everything runs offline with the LLM and FDC stubbed, except `tests/test_fdc_search.py`, which calls the real USDA API. Those live tests are skipped unless `MY_KEY` is set.
