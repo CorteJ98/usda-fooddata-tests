@@ -25,7 +25,9 @@ python meal_coach.py
 
 **FDC search** (USDA FoodData Central, Food Search). Define `fdc_search(query)` exactly as in `tests/test_fdc_search.py`: a `GET` to `https://api.nal.usda.gov/fdc/v1/foods/search` with `params = {"api_key": key, "query": query, "pageSize": 1}`, then `raise_for_status()` and return `response.json()`.
 
-- The key is the environment variable `MY_KEY`. If it is not set, raise `RuntimeError("Set the MY_KEY environment variable to your FoodData Central API key.")`.
+- Live USDA searches require a free FoodData Central API key from https://fdc.nal.usda.gov/api-key-signup.
+- Before asking for the child's age, unless `MC_FDC=stub` or `MY_KEY` is already set, check whether standard input is interactive. If it is interactive, print: `A FoodData Central API key is required for live USDA searches. Get a free key at https://fdc.nal.usda.gov/api-key-signup.` Then prompt with `getpass.getpass("FoodData Central API key (input hidden): ")`, strip the reply, and put it in `os.environ["MY_KEY"]` for this process only. An empty reply, EOF, or interruption raises `RuntimeError("No FoodData Central API key was provided.")`.
+- If standard input is not interactive and `MY_KEY` is unset, raise `RuntimeError("A FoodData Central API key is required for live USDA searches. Get a free key at https://fdc.nal.usda.gov/api-key-signup. Set MY_KEY in the environment for non-interactive runs.")`.
 - Use a timeout of 30 seconds.
 - If the environment variable `MC_FDC` is `stub`, do not call the network. Load `tests/data/fdc_stub.json` and return the response of the first key in `by_keyword` that is a substring of the lower-cased query, or `default` if none is.
 
@@ -55,17 +57,18 @@ python meal_coach.py
 ## Steps
 
 1. Print OPENING.
-2. Ask AGE_PROMPT. Accept only a whole number from 2 to 10. Otherwise print AGE_ERROR and ask again.
-3. Ask MEAL_PROMPT and read the reply. Call Identify components. If it raises `ValueError`, print NO_FOODS and exit with status 1. Otherwise print UNDERSTOOD.
-4. For each food, call FDC search with the food name, then Summarize nutrients on the response. Store the result in a dict keyed by the food name. If FDC search raises a `requests.RequestException`, store `None`. If the stored value is `None`, print NO_DATA. A `RuntimeError` from FDC search is not caught here (see step 7).
-5. Call Retrieve guidelines with the foods, the dict, the age and the guidelines list.
-6. **Suggest and verify.** Repeat at most 3 times, starting with `feedback = None`:
+2. Ensure an API key is available as described under Atomic protocol. In stub mode, do not prompt for one.
+3. Ask AGE_PROMPT. Accept only a whole number from 2 to 10. Otherwise print AGE_ERROR and ask again.
+4. Ask MEAL_PROMPT and read the reply. Call Identify components. If it raises `ValueError`, print NO_FOODS and exit with status 1. Otherwise print UNDERSTOOD.
+5. For each food, call FDC search with the food name, then Summarize nutrients on the response. Store the result in a dict keyed by the food name. If FDC search raises a `requests.RequestException`, store `None`. If the stored value is `None`, print NO_DATA. A `RuntimeError` from FDC search is not caught here (see step 9).
+6. Call Retrieve guidelines with the foods, the dict, the age and the guidelines list.
+7. **Suggest and verify.** Repeat at most 3 times, starting with `feedback = None`:
    - Call Suggest alternatives. If it raises `ValueError`, set `feedback` to `["Your last reply was not in the required JSON form."]` and repeat.
    - Call Verify recommendations with the suggestions, the foods and the retrieved guidelines.
    - Add the verified suggestions to a running list, skipping any whose `original` (lower-cased) is already in it.
    - If nothing was rejected, stop. Otherwise set `feedback` to the list of the `"why"` strings and repeat.
-7. Print an empty line, then the result of Render recommendations, called with the foods, the running list of verified suggestions, the retrieved guidelines and the `source` dict.
-8. If a `RuntimeError` reaches the top level, print its message and exit with status 1.
+8. Print an empty line, then the result of Render recommendations, called with the foods, the running list of verified suggestions, the retrieved guidelines and the `source` dict.
+9. If a `RuntimeError` reaches the top level, print its message and exit with status 1.
 
 ## Acceptance test
 
@@ -77,14 +80,18 @@ pytest -v
 
 Every test must pass. The live tests in `tests/test_fdc_search.py` are skipped unless `MY_KEY` is set. `tests/test_end_to_end.py` runs `meal_coach.py` on the synthetic session in `tests/data/test_session.txt` with the LLM and FDC stubbed.
 
-To run the same session live, start Ollama with Gemma available (`ollama pull gemma3:4b`), set `MY_KEY`, and run:
+For an interactive live run, start Ollama with Gemma available (`ollama pull gemma3:4b`) and run the command for your operating system above. The program prompts for the FDC key if it is not already set in `MY_KEY`.
+
+To replay the synthetic session offline without a key:
 
 ```
-python meal_coach.py < tests/data/test_session.txt
+MC_LLM=stub MC_FDC=stub python3.12 meal_coach.py < tests/data/test_session.txt  # macOS/Linux
+$env:MC_LLM = "stub"; $env:MC_FDC = "stub"; Get-Content tests/data/test_session.txt | py -3.12 meal_coach.py  # Windows PowerShell
 ```
 
-In Windows PowerShell, which has no `<`, use:
+To run tests:
 
 ```
-Get-Content tests/data/test_session.txt | python meal_coach.py
+python3.12 -m pytest -v  # macOS/Linux
+py -3.12 -m pytest -v    # Windows PowerShell
 ```

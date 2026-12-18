@@ -4,10 +4,12 @@ This file is the minimal glue, regenerated from WORKFLOW.md. It calls one atomic
 protocol (USDA FoodData Central food search) and the disposable components in
 components/; it does not reimplement them.
 
-Usage:  python meal_coach.py
+Usage:  python3.12 meal_coach.py (macOS/Linux)
+        py -3.12 meal_coach.py (Windows)
 Reads the child's age and the parent's meal description from standard input.
 Nothing is written to disk.
 """
+import getpass
 import json
 import os
 import sys
@@ -26,6 +28,12 @@ HERE = Path(__file__).resolve().parent
 BASE_URL = "https://api.nal.usda.gov/fdc/v1/foods/search"
 MIN_AGE, MAX_AGE = 2, 10
 MAX_ATTEMPTS = 3
+KEY_NOTICE = (
+    "A FoodData Central API key is required for live USDA searches. Get a free key at "
+    "https://fdc.nal.usda.gov/api-key-signup."
+)
+KEY_PROMPT = "FoodData Central API key (input hidden): "
+KEY_REQUIRED_ERROR = f"{KEY_NOTICE} Set MY_KEY in the environment for non-interactive runs."
 
 OPENING = (
     "Welcome. This is a course demonstration, not a medical service. It suggests "
@@ -35,6 +43,28 @@ OPENING = (
 )
 AGE_PROMPT = f"How old is the child, in years ({MIN_AGE} to {MAX_AGE})? "
 MEAL_PROMPT = "What does your child like to eat? List the foods, separated by commas: "
+
+
+def ensure_fdc_api_key():
+    if os.environ.get("MC_FDC", "").lower() == "stub":
+        return
+
+    api_key = os.environ.get("MY_KEY", "").strip()
+    if api_key:
+        os.environ["MY_KEY"] = api_key
+        return
+
+    if not sys.stdin.isatty():
+        raise RuntimeError(KEY_REQUIRED_ERROR)
+
+    print(KEY_NOTICE)
+    try:
+        api_key = getpass.getpass(KEY_PROMPT).strip()
+    except (EOFError, KeyboardInterrupt):
+        raise RuntimeError("No FoodData Central API key was provided.") from None
+    if not api_key:
+        raise RuntimeError("No FoodData Central API key was provided.")
+    os.environ["MY_KEY"] = api_key
 
 
 def fdc_search(query):
@@ -51,7 +81,7 @@ def fdc_search(query):
         return stub["default"]
     api_key = os.environ.get("MY_KEY")
     if not api_key:
-        raise RuntimeError("Set the MY_KEY environment variable to your FoodData Central API key.")
+        raise RuntimeError(KEY_REQUIRED_ERROR)
     params = {"api_key": api_key, "query": query, "pageSize": 1}
     response = requests.get(BASE_URL, params=params, timeout=30)
     response.raise_for_status()
@@ -67,10 +97,11 @@ def ask_age():
 
 
 def run():
+    print(OPENING)
+    ensure_fdc_api_key()
     guidelines_file = json.loads((HERE / "data" / "dietary_guidelines.json").read_text(encoding="utf-8"))
     source, guidelines = guidelines_file["source"], guidelines_file["guidelines"]
 
-    print(OPENING)
     age = ask_age()
     meal_text = input(MEAL_PROMPT)
 

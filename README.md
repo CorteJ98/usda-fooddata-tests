@@ -54,38 +54,55 @@ You need Python 3.12 and [Ollama](https://ollama.com/download).
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-ollama pull gemma3:4b
-export MY_KEY=your_fdc_api_key   # Windows PowerShell: $env:MY_KEY="your_fdc_api_key"
 ```
 
-Get a free FoodData Central API key at https://fdc.nal.usda.gov/api-key-signup.
+Activate the environment (`source .venv/bin/activate` on macOS/Linux or
+`.venv\Scripts\Activate.ps1` in Windows PowerShell), then install dependencies
+and download the model:
+
+```bash
+python -m pip install -r requirements.txt
+ollama pull gemma3:4b
+```
+
+Live USDA searches require a free FoodData Central API key. Get one at
+https://fdc.nal.usda.gov/api-key-signup. When you launch interactively without
+`MY_KEY` set, the program explains this and prompts for the key without echoing
+it. The key is held only in the running process. For non-interactive runs, set
+`MY_KEY` in the environment (or configure it as a GitHub Actions secret).
 
 ## Running the workflow
 
 ```bash
-python meal_coach.py
+# macOS/Linux
+python3.12 meal_coach.py
+
+# Windows PowerShell
+py -3.12 meal_coach.py
 ```
 
-To replay the synthetic test session instead:
+If Python 3.12 is already the default `python`, `python meal_coach.py` works on
+any of these operating systems. In live mode, the command prompts for the API
+key if needed, then asks for the child's age and meal.
+
+To run the synthetic session without a key or other external services:
 
 ```bash
-python meal_coach.py < tests/data/test_session.txt                    # macOS, Linux
-Get-Content tests/data/test_session.txt | python meal_coach.py        # Windows PowerShell
+# macOS/Linux
+MC_LLM=stub MC_FDC=stub python3.12 meal_coach.py < tests/data/test_session.txt
+
+# Windows PowerShell
+$env:MC_LLM = "stub"; $env:MC_FDC = "stub"; Get-Content tests/data/test_session.txt | py -3.12 meal_coach.py
 ```
 
-The synthetic session must replace both external services with fixed, offline replies:
-
-```bash
-MC_LLM=stub MC_FDC=stub python meal_coach.py < tests/data/test_session.txt
-```
+The stubs use fixed replies and synthetic nutrient data; this command does not
+test live USDA connectivity.
 
 Settings, all optional:
 
 | Variable | Default | Effect |
 |---|---|---|
-| `MY_KEY` | (none) | FoodData Central API key. Required unless `MC_FDC=stub`. |
+| `MY_KEY` | (none) | FoodData Central API key. Prompted for in interactive live runs; required in non-interactive runs unless `MC_FDC=stub`. |
 | `MC_MODEL` | `gemma3:4b` | Ollama model tag |
 | `OLLAMA_HOST` | `http://localhost:11434` | Ollama server address |
 | `MC_LLM` | (unset) | `stub` replaces Gemma with fixed replies, for testing without Ollama |
@@ -94,7 +111,21 @@ Settings, all optional:
 ## Running the tests
 
 ```bash
-pytest -v
+# macOS/Linux
+python3.12 -m pytest -v
+
+# Windows PowerShell
+py -3.12 -m pytest -v
+```
+
+To run only the disposable-component unit tests:
+
+```bash
+# macOS/Linux
+python3.12 -m pytest -v tests/test_components.py
+
+# Windows PowerShell
+py -3.12 -m pytest -v tests/test_components.py
 ```
 
 Everything runs offline with the LLM and FDC stubbed, except `tests/test_fdc_search.py`, which calls the real USDA API. Those live tests are skipped unless `MY_KEY` is set.
