@@ -10,6 +10,22 @@ An agentic workflow that takes a parent's description of what their child likes 
 
 ![Workflow wire diagram](docs/wire_diagram.png)
 
+```mermaid
+flowchart TD
+    A[Parent: age and meal text] --> B[meal_coach.py glue]
+    B --> C[Identify components<br/>LLM disposable component]
+    C --> D[Food names]
+    D --> E[FDC search<br/>atomic HTTP protocol]
+    E --> F[Summarize nutrients<br/>disposable component]
+    F --> G[Retrieve guidelines<br/>disposable component]
+    G --> H[Suggest alternatives<br/>LLM disposable component]
+    H --> I[Verify recommendations<br/>disposable component]
+    I --> J{Rejected?}
+    J -->|Yes, up to 3 attempts| H
+    J -->|No| K[Render recommendations<br/>disposable component]
+    K --> L[Verified swaps and citations]
+```
+
 The parent gives the child's age (2 to 10) and lists the foods the child likes. An LLM splits the text into separate foods. Each food is looked up in USDA FoodData Central for sodium, sugars and saturated fat. The workflow then selects the Dietary Guidelines entries that apply to this child and these foods, and an LLM proposes swaps that must cite those entries by id. A rule check rejects any swap that names a food the parent did not list, cites nothing, or cites an id that was not provided. Rejected swaps go back to the LLM with the reason, up to three attempts. Only verified swaps are shown, with the guideline wording they cite.
 
 The workflow is agentic because an LLM processes text inside two components (Identify components and Suggest alternatives). Nothing the LLM writes is shown unless it passes the verification step. Nothing is written to disk.
@@ -57,6 +73,12 @@ To replay the synthetic test session instead:
 ```bash
 python meal_coach.py < tests/data/test_session.txt                    # macOS, Linux
 Get-Content tests/data/test_session.txt | python meal_coach.py        # Windows PowerShell
+```
+
+The synthetic session must replace both external services with fixed, offline replies:
+
+```bash
+MC_LLM=stub MC_FDC=stub python meal_coach.py < tests/data/test_session.txt
 ```
 
 Settings, all optional:
