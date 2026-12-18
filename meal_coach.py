@@ -4,8 +4,8 @@ This file is the minimal glue, regenerated from WORKFLOW.md. It calls one atomic
 protocol (USDA FoodData Central food search) and the disposable components in
 components/; it does not reimplement them.
 
-Usage:  python3.12 meal_coach.py (macOS/Linux)
-        py -3.12 meal_coach.py (Windows)
+Usage:  python3 meal_coach.py (macOS/Linux)
+        py -3 meal_coach.py (Windows)
 Reads the child's age and the parent's meal description from standard input.
 Nothing is written to disk.
 """

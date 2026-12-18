@@ -48,53 +48,85 @@ Both LLM components call Gemma through `components/llm.py`.
 - **Disposable components** were written for this workflow. The glue calls them and never rewrites them.
 - **The glue** (`meal_coach.py`) is the only code a coding agent writes from `WORKFLOW.md`.
 
-## Setup
+## One-command setup and run
 
-You need Python 3.9 or newer and [Ollama](https://ollama.com/download).
-
-```bash
-python3 -m venv .venv
-```
-
-Activate the environment (`source .venv/bin/activate` on macOS/Linux or
-`.venv\Scripts\Activate.ps1` in Windows PowerShell), then install dependencies
-and download the model:
-
-```bash
-python -m pip install -r requirements.txt
-ollama pull gemma3:4b
-```
-
-Live USDA searches require a free FoodData Central API key. Get one at
-https://fdc.nal.usda.gov/api-key-signup. When you launch interactively without
-`MY_KEY` set, the program explains this and prompts for the key without echoing
-it. The key is held only in the running process. For non-interactive runs, set
-`MY_KEY` in the environment (or configure it as a GitHub Actions secret).
-
-## Running the workflow
+You need Python 3.9 or newer. From the repository directory, run:
 
 ```bash
 # macOS/Linux
-python3 meal_coach.py
+python3 setup_and_run.py
 
 # Windows PowerShell
-py -3 meal_coach.py
+py -3 setup_and_run.py
+```
+
+The script creates `.venv`, installs packages from `requirements.txt`, and
+checks for Ollama. If Ollama is missing, it opens the official download page;
+finish the installation and rerun the script if needed. It downloads the
+`gemma3:4b` model if needed, asks for your FoodData Central API key without
+echoing it, then starts the live workflow. Get a free key at
+https://fdc.nal.usda.gov/api-key-signup. The key is used for this run only and
+is not saved.
+
+To run the synthetic case without Ollama or an API key:
+
+```bash
+# macOS/Linux
+python3 setup_and_run.py --offline-demo
+
+# Windows PowerShell
+py -3 setup_and_run.py --offline-demo
+```
+
+To remove only the setup script (Ollama and `.venv` are left untouched), run:
+
+```bash
+# macOS/Linux
+python3 setup_and_run.py --remove-script
+
+# Windows PowerShell
+py -3 setup_and_run.py --remove-script
+```
+
+The script asks you to type `DELETE` before removing itself.
+
+## Manual setup
+
+Create a virtual environment:
+
+```bash
+# macOS/Linux
+python3 -m venv .venv
+
+# Windows PowerShell
+py -3 -m venv .venv
+```
+
+Activate it (`source .venv/bin/activate` on macOS/Linux or
+`.venv\Scripts\Activate.ps1` in Windows PowerShell), then install dependencies:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Install Ollama from https://ollama.com/download and fetch the model with
+`ollama pull gemma3:4b`. The live app will prompt for your key if `MY_KEY` is not
+set. For non-interactive runs, set `MY_KEY` in the environment or configure it
+as a GitHub Actions secret.
+
+## Running the workflow
+
+After activating `.venv`, run the live workflow with:
+
+```bash
+python meal_coach.py
 ```
 
 In live mode, the command prompts for the API key if needed, then asks for the
 child's age and meal.
 
-To run the synthetic session without a key or other external services:
-
-```bash
-# macOS/Linux
-MC_LLM=stub MC_FDC=stub python3 meal_coach.py < tests/data/test_session.txt
-
-# Windows PowerShell
-$env:MC_LLM = "stub"; $env:MC_FDC = "stub"; Get-Content tests/data/test_session.txt | py -3 meal_coach.py
-```
-
-The stubs use fixed replies and synthetic nutrient data; this command does not
+For the key-free synthetic workflow, use `setup_and_run.py --offline-demo` as
+shown above. It uses fixed replies and synthetic nutrient data, so it does not
 test live USDA connectivity.
 
 Settings, all optional:
@@ -109,22 +141,17 @@ Settings, all optional:
 
 ## Running the tests
 
-```bash
-# macOS/Linux
-python3 -m pytest -v
+Activate `.venv` first, as described under Manual setup, or run the tests using
+the Python executable inside `.venv`.
 
-# Windows PowerShell
-py -3 -m pytest -v
+```bash
+python -m pytest -v
 ```
 
 To run only the disposable-component unit tests:
 
 ```bash
-# macOS/Linux
-python3 -m pytest -v tests/test_components.py
-
-# Windows PowerShell
-py -3 -m pytest -v tests/test_components.py
+python -m pytest -v tests/test_components.py
 ```
 
 Everything runs offline with the LLM and FDC stubbed, except `tests/test_fdc_search.py`, which calls the real USDA API. Those live tests are skipped unless `MY_KEY` is set.
@@ -134,6 +161,7 @@ Everything runs offline with the LLM and FDC stubbed, except `tests/test_fdc_sea
 | `test_fdc_search.py` | FDC search protocol: ordinary query, data-type filter, sorting, pagination, nutrient fields, empty result, invalid key, missing query, and a weekly drift check on the result count |
 | `test_components.py` | All six disposable components and the LLM call: input checks, stub replies, JSON parsing, prompt contents, retrieval by age and food, rejection reasons, and one expected limitation of Verify |
 | `test_end_to_end.py` | The whole workflow on the synthetic session, including the retry after a rejected swap, the age check, the no-data note and an empty meal |
+| `test_setup_and_run.py` | Explicit confirmation before removing the setup script |
 
 GitHub Actions runs every test on each push and pull request, and every Monday. The live FDC tests use the repository secret `MY_KEY`.
 
