@@ -8,8 +8,6 @@ An agentic workflow that takes a parent's description of what their child likes 
 
 ## How it works
 
-![Workflow wire diagram](docs/wire_diagram.png)
-
 ```mermaid
 flowchart TD
     A[Parent: age and meal text] --> B[meal_coach.py glue]
@@ -136,7 +134,11 @@ To run only the disposable-component unit tests:
 pytest -v tests/test_components.py
 ```
 
-Everything runs offline with the LLM and FDC stubbed, except `tests/test_fdc_search.py`, which calls the real USDA API. Those live tests are skipped unless `MY_KEY` is set.
+The component and end-to-end tests run offline with the LLM and FDC stubbed.
+Most tests in `tests/test_fdc_search.py` call the real USDA API and are skipped
+unless `MY_KEY` is set. The invalid-key test is an exception: it always calls
+USDA without a key, including on forks. It needs an internet connection, so
+`pytest -v` can fail on an offline machine.
 
 | Test file | Covers |
 |---|---|
@@ -144,15 +146,19 @@ Everything runs offline with the LLM and FDC stubbed, except `tests/test_fdc_sea
 | `test_components.py` | All six disposable components and the LLM call: input checks, stub replies, JSON parsing, prompt contents, retrieval by age and food, rejection reasons, and one expected limitation of Verify |
 | `test_end_to_end.py` | The whole workflow on the synthetic session, including the retry after a rejected swap, the age check, the no-data note and an empty meal |
 
-GitHub Actions runs every test on each push and pull request, and every Monday. The live FDC tests use the repository secret `MY_KEY`.
+GitHub Actions runs every test on each push and pull request, and every Monday.
+The key-required FDC tests use the repository secret `MY_KEY`.
 
 ## Regenerating the glue
 
-`WORKFLOW.md` is a complete set of instructions for a coding agent. Given only `WORKFLOW.md` and the wire diagram, a fresh LLM session should write `meal_coach.py`, and the regenerated file must pass `pytest -v`. **Not yet verified with a fresh session.**
+`WORKFLOW.md` is a complete set of instructions for a coding agent. The tests
+verify the current `meal_coach.py`; they do not verify that a fresh LLM session
+can regenerate it from `WORKFLOW.md` and the wire diagram. A fresh-session
+regeneration has not been tested.
 
 ## Data
 
-- `data/dietary_guidelines.json`: 12 excerpts from the Dietary Guidelines for Americans, 2025-2030, each with an id, topic, age range and section. Some are exact quotes and some are paraphrases (flagged `exact_quote`). To be checked against the official document before the final submission.
+- `data/dietary_guidelines.json`: 12 excerpts from the Dietary Guidelines for Americans, 2025-2030, each with an id, topic, age range and section. Some are exact quotes and some are paraphrases (flagged `exact_quote`).
 - `tests/data/fdc_stub.json`: **synthetic** nutrient values for offline tests. They are not real USDA data.
 - `tests/data/test_session.txt`: one synthetic session (age 6; chicken nuggets, French fries, a soda).
 
@@ -166,10 +172,9 @@ GitHub Actions runs every test on each push and pull request, and every Monday. 
 - **Allergies, medical conditions and cultural food needs are not asked about.** The opening and closing messages say so.
 - **English only, command line only.**
 - **The LLM can misread the parent's text** (it is shown back to the parent) and can propose weak swaps. Only the rule check stands between its output and the parent.
-- **Live runs with Gemma have not yet been tested.** The tests stub the model.
 
 ## Citations
 
-- U.S. Department of Health and Human Services and U.S. Department of Agriculture (2026). *Dietary Guidelines for Americans, 2025-2030*. (Add the URL of the copy you used.)
+- U.S. Department of Health and Human Services and U.S. Department of Agriculture (2026). *Dietary Guidelines for Americans, 2025-2030*. https://www.realfood.gov/documents/DGA.pdf
 - U.S. Department of Agriculture, Agricultural Research Service. FoodData Central API Guide. OpenAPI specification version 1.0.1. https://fdc.nal.usda.gov/api-guide
 - Gemma Team, Google DeepMind (2025). Gemma 3 technical report. arXiv:2503.19786.

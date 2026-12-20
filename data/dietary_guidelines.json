@@ -3,9 +3,9 @@
     "title": "Dietary Guidelines for Americans, 2025-2030",
     "publisher": "U.S. Department of Health and Human Services and U.S. Department of Agriculture",
     "date": "January 2026",
-    "url": null
+    "url": "https://www.realfood.gov/documents/DGA.pdf"
   },
-  "note": "Excerpts for a course project. 'exact_quote' is true where the text was copied as printed (a fragment may end mid-sentence) and false where it is a paraphrase. Page numbers are omitted because the copy read did not give reliable ones. Check every entry against the official document before the final submission. The age ranges are the ones this project supports (2 to 10); the whole-foods and dairy entries cover ages 5 to 10 only.",
+  "note": "Excerpts checked against the official document. 'exact_quote' is true where the text was copied as printed (a fragment may end mid-sentence) and false where it is a paraphrase. Page numbers are omitted. The age ranges are the ones this project supports (2 to 10); the whole-foods and dairy entries cover ages 5 to 10 only.",
   "guidelines": [
     {"id": "G1", "topic": "added_sugars", "ages": [2, 10], "section": "Added Sugars", "exact_quote": true,
      "text": "one meal should contain no more than 10 grams of added sugars."},
