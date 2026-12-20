@@ -48,7 +48,7 @@ Both LLM components call Gemma through `components/llm.py`.
 
 ## Setup
 
-You need Python 3.9 or newer and [Ollama](https://ollama.com/download).
+You need Python 3.9 and newer and [Ollama](https://ollama.com/download).
 Create a virtual environment from the repository directory:
 
 ```bash
