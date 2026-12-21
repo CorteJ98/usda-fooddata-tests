@@ -10,19 +10,29 @@ An agentic workflow that takes a parent's description of what their child likes 
 
 ```mermaid
 flowchart TD
-    A[Parent: age and meal text] --> B[meal_coach.py glue]
-    B --> C[Identify components<br/>LLM disposable component]
-    C --> D[Food names]
-    D --> E[FDC search<br/>atomic HTTP protocol]
-    E --> F[Summarize nutrients<br/>disposable component]
-    F --> G[Retrieve guidelines<br/>disposable component]
-    G --> H[Suggest alternatives<br/>LLM disposable component]
-    H --> I[Verify recommendations<br/>disposable component]
-    I --> J{Rejected?}
-    J -->|Yes, up to 3 attempts| H
-    J -->|No| K[Render recommendations<br/>disposable component]
-    K --> L[Verified swaps and citations]
+    parent["GLUE: parent input<br/>age (2-10) and meal text"]
+    ident["DISPOSABLE (LLM): Identify components<br/>meal text -> food names"]
+    fdc["ATOMIC PROTOCOL: FDC search<br/>GET /foods/search, once per food"]
+    summ["DISPOSABLE: Summarize nutrients<br/>response -> nutrients per food, or None"]
+    ret["DISPOSABLE: Retrieve guidelines<br/>foods, nutrients, age -> applicable entries"]
+    sugg["DISPOSABLE (LLM): Suggest alternatives<br/>age, foods, nutrients, entries, feedback -> swaps"]
+    ver["DISPOSABLE (rule check): Verify recommendations<br/>swaps, foods, entries -> verified, rejected"]
+    rend["DISPOSABLE: Render recommendations<br/>foods, verified swaps, entries, source -> text"]
+    out["GLUE: text shown to the parent"]
+    data[("data/dietary_guidelines.json")]
+
+    parent -->|"meal text"| ident
+    ident -->|"food names"| fdc
+    fdc -->|"JSON response"| summ
+    summ -->|"nutrients per food"| ret
+    data --> ret
+    ret -->|"applicable entries"| sugg
+    sugg -->|"suggested swaps"| ver
+    ver -->|"rejected, with reasons (max 3 attempts)"| sugg
+    ver -->|"verified swaps"| rend
+    rend -->|"text"| out
 ```
+
 
 The parent gives the child's age (2 to 10) and lists the foods the child likes. An LLM splits the text into separate foods. Each food is looked up in USDA FoodData Central for sodium, sugars and saturated fat. The workflow then selects the Dietary Guidelines entries that apply to this child and these foods, and an LLM proposes swaps that must cite those entries by id. A rule check rejects any swap that names a food the parent did not list, cites nothing, or cites an id that was not provided. Rejected swaps go back to the LLM with the reason, up to three attempts. Only verified swaps are shown, with the guideline wording they cite.
 
